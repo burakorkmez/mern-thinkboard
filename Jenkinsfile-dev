@@ -1,0 +1,41 @@
+pipeline {
+    agent any
+
+    environment {
+        IMAGE_BACKEND = "madhusudhan143/thinkboard-dev:backend"
+        IMAGE_FRONTEND = "madhusudhan143/thinkboard-dev:frontend"
+    }
+
+    stages {
+        stage('Checkout Code') {
+            steps {
+                git branch: 'dev', url: 'https://github.com/Madhusudhanhub/mern-thinkboard.git'
+            }
+        }
+
+        stage('Build Backend') {
+            steps {
+                sh 'docker build -t $IMAGE_BACKEND ./backend'
+            }
+        }
+
+        stage('Build Frontend') {
+            steps {
+                sh 'docker build -t $IMAGE_FRONTEND ./frontend'
+            }
+        }
+
+        stage('Push to Docker Hub') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+                    sh """
+                        echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+                        docker push $IMAGE_BACKEND
+                        docker push $IMAGE_FRONTEND
+                    """
+                }
+            }
+        }
+    }
+}
+
